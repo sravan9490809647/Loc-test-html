@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Geolocation Tracker</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .card {
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 16px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 460px;
+    }
+
+    .card h2 {
+      font-size: 1.5rem;
+      color: #1a1a1a;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .control-group {
+      margin-bottom: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .control-group label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #555;
+    }
+
+    .control-group input {
+      padding: 10px 14px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .control-group input:focus {
+      border-color: #0066ff;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 25px;
+    }
+
+    button {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.2s, opacity 0.2s;
+    }
+
+    #startBtn {
+      background-color: #0066ff;
+      color: #fff;
+    }
+
+    #startBtn:hover {
+      background-color: #0052cc;
+    }
+
+    #stopBtn {
+      background-color: #e5e7eb;
+      color: #374151;
+    }
+
+    #stopBtn:hover {
+      background-color: #d1d5db;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .stats-container {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #0f172a;
+      font-family: monospace;
+    }
+
+    .status-bar {
+      margin-top: 15px;
+      font-size: 0.85rem;
+      text-align: center;
+      color: #64748b;
+    }
+
+    .status-active {
+      color: #16a34a;
+      font-weight: 600;
+    }
+
+    .status-error {
+      color: #dc2626;
+      font-weight: 600;
+    }
+
+    .log-section {
+      margin-top: 25px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 15px;
+    }
+
+    .log-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .log-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #475569;
+      text-transform: uppercase;
+    }
+
+    .clear-btn {
+      background: none;
+      border: none;
+      color: #0066ff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .clear-btn:hover {
+      text-decoration: underline;
+    }
+
+    .log-list {
+      background: #0f172a;
+      color: #38bdf8;
+      font-family: monospace;
+      font-size: 0.8rem;
+      padding: 12px;
+      border-radius: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 4px;
+    }
+
+    .log-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .log-time {
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card">
+    <h2>GPS Location Tracker</h2>
+
+    <div class="control-group">
+      <label for="intervalInput">Update Frequency (Seconds):</label>
+      <input type="number" id="intervalInput" value="2" min="1" max="60">
+    </div>
+
+    <div class="btn-group">
+      <button id="startBtn">Start Tracking</button>
+      <button id="stopBtn" disabled>Stop</button>
+    </div>
+
+    <div class="stats-container">
+      <div class="stat-row">
+        <span class="stat-label">Latitude</span>
+        <span class="stat-value" id="latValue">--</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Longitude</span>
+        <span class="stat-value" id="lngValue">--</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Accuracy</span>
+        <span class="stat-value" id="accValue">--</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">Last Updated</span>
+        <span class="stat-value" id="timeValue">--</span>
+      </div>
+    </div>
+
+    <div class="status-bar" id="statusMessage">Ready to track.</div>
+
+    <div class="log-section">
+      <div class="log-header">
+        <span class="log-title">Coordinate History Log</span>
+        <button class="clear-btn" id="clearLogBtn">Clear Log</button>
+      </div>
+      <div class="log-list" id="logContainer">
+        <div class="log-item" style="color: #64748b;">No updates recorded yet...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let watchId = null;
+    let loggerIntervalId = null;
+    let latestPosition = null;
+    let isFirstLog = true;
+
+    const latValueEl = document.getElementById('latValue');
+    const lngValueEl = document.getElementById('lngValue');
+    const accValueEl = document.getElementById('accValue');
+    const timeValueEl = document.getElementById('timeValue');
+    const statusMessageEl = document.getElementById('statusMessage');
+    const intervalInputEl = document.getElementById('intervalInput');
+    const startBtn = document.getElementById('startBtn');
+    const stopBtn = document.getElementById('stopBtn');
+    const logContainerEl = document.getElementById('logContainer');
+    const clearLogBtn = document.getElementById('clearLogBtn');
+
+    function addLogEntry(lat, lng, time) {
+      if (isFirstLog) {
+        logContainerEl.innerHTML = '';
+        isFirstLog = false;
+      }
+
+      const item = document.createElement('div');
+      item.className = 'log-item';
+      item.innerHTML = `
+        <span class="log-time">[${time}]</span>
+        <span>${lat}, ${lng}</span>
+      `;
+
+      logContainerEl.insertBefore(item, logContainerEl.firstChild);
+    }
+
+    function printCurrentLocation() {
+      if (!latestPosition) return;
+
+      const { latitude, longitude, accuracy } = latestPosition.coords;
+      const formattedLat = latitude.toFixed(6);
+      const formattedLng = longitude.toFixed(6);
+      const timeString = new Date().toLocaleTimeString();
+
+      latValueEl.textContent = formattedLat;
+      lngValueEl.textContent = formattedLng;
+      accValueEl.textContent = `±${Math.round(accuracy)}m`;
+      timeValueEl.textContent = timeString;
+
+      statusMessageEl.textContent = 'Tracking active';
+      statusMessageEl.className = 'status-bar status-active';
+
+      addLogEntry(formattedLat, formattedLng, timeString);
+    }
+
+    function handlePositionUpdate(position) {
+      latestPosition = position;
+    }
+
+    function handlePositionError(error) {
+      let errorText = 'Error retrieving location.';
+      switch (error.code) {
+        case error.PERMISSION_DENIED:
+          errorText = 'Location permission denied by user.';
+          stopTracking();
+          break;
+        case error.POSITION_UNAVAILABLE:
+          errorText = 'Location information unavailable.';
+          break;
+        case error.TIMEOUT:
+          errorText = 'Location request timed out.';
+          break;
+      }
+      statusMessageEl.textContent = errorText;
+      statusMessageEl.className = 'status-bar status-error';
+    }
+
+    function startTracking() {
+      if (!('geolocation' in navigator)) {
+        statusMessageEl.textContent = 'Geolocation is not supported by your browser.';
+        statusMessageEl.className = 'status-bar status-error';
+        return;
+      }
+
+      const options = {
+        enableHighAccuracy: true,
+        timeout: Infinity,
+        maximumAge: 1000
+      };
+
+      latestPosition = null;
+
+      // Watch GPS changes continuously
+      watchId = navigator.geolocation.watchPosition(
+        handlePositionUpdate,
+        handlePositionError,
+        options
+      );
+
+      // Force UI logging at user-specified interval
+      const intervalSec = parseFloat(intervalInputEl.value) || 2;
+      const intervalMs = Math.max(intervalSec, 0.5) * 1000;
+
+      loggerIntervalId = setInterval(() => {
+        printCurrentLocation();
+      }, intervalMs);
+
+      startBtn.disabled = true;
+      stopBtn.disabled = false;
+      intervalInputEl.disabled = true;
+      statusMessageEl.textContent = 'Acquiring location...';
+      statusMessageEl.className = 'status-bar';
+    }
+
+    function stopTracking() {
+      if (watchId !== null) {
+        navigator.geolocation.clearWatch(watchId);
+        watchId = null;
+      }
+
+      if (loggerIntervalId !== null) {
+        clearInterval(loggerIntervalId);
+        loggerIntervalId = null;
+      }
+
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      intervalInputEl.disabled = false;
+
+      statusMessageEl.textContent = 'Tracking stopped.';
+      statusMessageEl.className = 'status-bar';
+    }
+
+    clearLogBtn.addEventListener('click', () => {
+      logContainerEl.innerHTML = '<div class="log-item" style="color: #64748b;">No updates recorded yet...</div>';
+      isFirstLog = true;
+    });
+
+    startBtn.addEventListener('click', startTracking);
+    stopBtn.addEventListener('click', stopTracking);
+  </script>
+
+</body>
+</html>
